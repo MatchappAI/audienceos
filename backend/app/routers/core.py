@@ -39,7 +39,7 @@ def system():
     return {"providers": providers.status_all(), "active_provider": settings_store.get("ai_provider"),
             "media": {**media.status(), "ocr": ocr.available()}, "settings": settings_store.get_all(),
             "data_dir": str(config.DATA_DIR),
-            "version": "1.5.2"}
+            "version": "1.5.3"}
 
 
 class SettingsIn(BaseModel):

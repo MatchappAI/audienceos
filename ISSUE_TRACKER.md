@@ -55,8 +55,8 @@ Tests named below live in `backend/tests/test_audit_2026_11_16.py` (money, gate,
 
 | ID | P | Problem | Why open / next step | Status |
 |---|---|---|---|---|
-| O-01 | P3 | UTF-16 CSVs ("Unicode text" from Excel) are refused as unsupported. | The NUL-byte safety sniff rejects them. Workaround: save as CSV UTF-8. Next: detect a UTF-16 BOM before sniffing. | Still open |
-| O-02 | P3 | Deleting a source while its video is still being sampled can leave an orphan frames folder. | Cosmetic, disk only. The job ends "failed". | Still open |
+| O-01 | P3 | UTF-16 CSVs ("Unicode text" from Excel) are refused as unsupported. | The NUL-byte safety sniff rejects them. Workaround: save as CSV UTF-8. Fixed in 1.5.3: UTF-16 BOM detected before the sniff and decoded (test_utf16_csv_from_excel_is_accepted_and_decoded). | Fixed 2026-12-06 |
+| O-02 | P3 | Deleting a source while its video is still being sampled can leave an orphan frames folder. | Fixed in 1.5.3: the job removes the folder if its source is gone (test_source_deleted_mid_job_leaves_no_media_folder). | Fixed 2026-12-06 |
 | O-03 | P3 | An approved asset can quote a different price than the product. | Shown as a warning on Launch approval, by design (a human decides). Could become a required tick. | Needs product decision |
 | O-04 | — | Stripe, Gumroad, Shopify and Lemon Squeezy order sync against real accounts. | No keys on this Mac. Tested against mocked APIs only. | Blocked (credentials) |
 | O-05 | — | External AI (Anthropic/OpenAI), YouTube Data API, Brave search. | No paid or keyed calls, by rule. Refusal paths are tested. | Blocked (credentials) |

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.3 — 2026-12-06 (last two open issues)
+
+- **Excel "Unicode text" CSVs now import** (O-01). They are UTF-16 with a byte-order mark; the safety check read their NUL bytes as binary and refused them. Files with a UTF-16 mark are now decoded as UTF-16 everywhere a CSV, TSV or JSON is read; a NUL byte without the mark is still refused.
+- **Deleting a source while its video is processing leaves nothing on disk** (O-02). If the source is gone when the job ends, its media folder (sampled frames) is removed again.
+- Tests: 136 passing (2 new).
+
 ## 1.5.2 — 2026-11-17 (pass 3: model-based testing)
 
 Found by a seeded generator that drives the real app through every action in every state, every pair of actions, every lifecycle path, pairwise settings, fuzzed inputs and long random sequences, with the money checked after every step. Details: `EXHAUSTIVE_QA_REPORT.md`.

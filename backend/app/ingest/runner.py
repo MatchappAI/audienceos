@@ -1,7 +1,8 @@
 """Job handler that processes one source (file, URL, pasted text)."""
+import shutil
 from pathlib import Path
 
-from .. import db, jobs
+from .. import config, db, jobs
 from ..security import classify_file
 from . import files, store, urls
 
@@ -88,4 +89,8 @@ def ingest_source(job, progress):
         raise
     finally:
         c.close()
+        # O-02: if the source was deleted while this job ran, the job may have re-created its media folder
+        # (sampled frames) after delete_source removed it. Remove it again so nothing is left on disk.
+        if not db.one("SELECT id FROM sources WHERE id=?", (source["id"],)):
+            shutil.rmtree(config.MEDIA_DIR / source["id"], ignore_errors=True)
     return {"message": f"Source {out['status']}"}

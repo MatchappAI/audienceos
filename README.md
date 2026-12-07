@@ -20,7 +20,7 @@ To rebuild from source after code changes:
 
 ```sh
 cd ~/AudienceOS/frontend && npm install && npm run build      # type-checks, then builds to frontend/dist
-cd ~/AudienceOS/backend && .venv/bin/python -m pytest          # 117 tests
+cd ~/AudienceOS/backend && .venv/bin/python -m pytest          # 136 tests
 ```
 
 ### From a fresh clone

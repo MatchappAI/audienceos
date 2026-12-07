@@ -211,3 +211,45 @@ def test_criteria_without_threshold_ask_for_one():
     assert ev["criteria"][0]["no_threshold"] is True
     ev = evaluate({"criteria": [{"metric": "purchases", "op": ">=", "value": "10"}]}, m)
     assert ev["recommendation"] == "go"
+
+
+def test_utf16_csv_from_excel_is_accepted_and_decoded(tmp_path):
+    # O-01: Excel "Unicode text" exports are UTF-16 with a BOM; their NUL bytes are not binary content.
+    from app import security
+    from app.ingest import files
+    text = "name,views\nAna,120\nBó,7\n"
+    raw = text.encode("utf-16")  # includes the BOM
+    assert security.classify_file("export.csv", raw[:4096]) == "csv"
+    assert security.decode_text(raw) == text
+    assert security.decode_text("﻿a,b\n".encode("utf-8")) == "a,b\n"
+    # a NUL byte without a UTF-16 BOM is still treated as binary
+    assert security.classify_file("data.csv", b"a,b\x00\x01") is None
+    p = tmp_path / "export.csv"
+    p.write_bytes(raw)
+    recs = files._table_records(p)
+    assert [r.get("name") for r in recs][:2] == ["Ana", "Bó"]
+
+
+def test_source_deleted_mid_job_leaves_no_media_folder(client, monkeypatch):
+    # O-02: a job that writes into the media folder after the source was deleted must not leave it behind.
+    from app import config, db
+    from app.ingest import store
+    from tests.conftest import drain
+    aid = client.post("/api/audiences", json={"org_name": "Orphan test"}).json()["id"]
+    sid = client.post(f"/api/audiences/{aid}/sources/text", json={"text": "hello world from a creator"}).json()["id"]
+    real = store.add_content_item
+
+    def deleted_mid_job(c, source, **kw):
+        out = real(c, source, **kw)
+        c.execute("DELETE FROM sources WHERE id=?", (sid,))  # the source is deleted while the job is running
+        c.commit()
+        (config.MEDIA_DIR / sid / "frames").mkdir(parents=True, exist_ok=True)  # job keeps writing frames
+        (config.MEDIA_DIR / sid / "frames" / "f1.jpg").write_bytes(b"x")
+        return out
+    monkeypatch.setattr(store, "add_content_item", deleted_mid_job)
+    try:
+        drain()
+    except Exception:
+        pass  # the job may fail once its source is gone; the folder must still be removed
+    assert not db.one("SELECT id FROM sources WHERE id=?", (sid,))
+    assert not (config.MEDIA_DIR / sid).exists()

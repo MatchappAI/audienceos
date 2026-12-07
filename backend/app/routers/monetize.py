@@ -12,7 +12,7 @@ from pydantic import AfterValidator, BeforeValidator, Field, field_validator, mo
 
 from ..apimodel import BaseModel
 
-from .. import config, csvsafe, db, jobs
+from .. import config, csvsafe, db, jobs, security
 from ..ai.rules import strip_refs
 from ..ingest.store import parse_date, pick
 from ..services import agency, assets, competitors, economics, experiments as ex, reports, scoring
@@ -329,9 +329,9 @@ async def _read_csv(f: UploadFile) -> str:
     raw = await f.read(20 * 1024 * 1024 + 1)
     if len(raw) > 20 * 1024 * 1024:
         raise HTTPException(400, "CSV is larger than 20 MB.")
-    if b"\x00" in raw[:4096]:
+    if b"\x00" in raw[:4096] and not security.is_utf16(raw):
         raise HTTPException(400, "That doesn't look like a CSV file.")
-    return raw.decode("utf-8-sig", errors="replace")
+    return security.decode_text(raw)
 
 
 @r.post("/experiments/{xid}/import")

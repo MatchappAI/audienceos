@@ -182,6 +182,21 @@ ALLOWED_EXT = {
 BLOCKED_EXT = {".exe", ".app", ".dmg", ".pkg", ".sh", ".command", ".bat", ".js", ".py", ".jar", ".scpt", ".dylib", ".so"}
 
 
+UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
+
+
+def is_utf16(head: bytes) -> bool:
+    """Excel's "Unicode text" export is UTF-16 with a byte-order mark; its NUL bytes are not binary content."""
+    return head.startswith(UTF16_BOMS)
+
+
+def decode_text(raw: bytes) -> str:
+    """Decode an uploaded text/CSV file: UTF-16 when it carries a BOM, otherwise UTF-8 (BOM stripped)."""
+    if is_utf16(raw):
+        return raw.decode("utf-16", errors="replace")
+    return raw.decode("utf-8-sig", errors="replace")
+
+
 def classify_file(name: str, head: bytes) -> str | None:
     ext = Path(name).suffix.lower()
     if ext in BLOCKED_EXT:
@@ -194,7 +209,7 @@ def classify_file(name: str, head: bytes) -> str | None:
         return None
     if kind == "docx" and not head.startswith(b"PK"):
         return None
-    if kind in ("text", "csv", "json", "html") and b"\x00" in head[:4096]:
+    if kind in ("text", "csv", "json", "html") and b"\x00" in head[:4096] and not is_utf16(head):
         return None
     if head.startswith(b"\xcf\xfa\xed\xfe") or head.startswith(b"MZ") or head.startswith(b"\x7fELF"):
         return None

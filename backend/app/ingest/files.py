@@ -8,7 +8,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from .. import config, db
+from .. import config, db, security
 from ..ai import providers
 from . import media, ocr, store
 
@@ -159,7 +159,7 @@ class _OneColumn(csv.excel):
 
 
 def _table_records(path: Path) -> list[dict]:
-    raw = path.read_text(encoding="utf-8-sig", errors="replace")  # Excel / YouTube Studio exports start with a BOM
+    raw = security.decode_text(path.read_bytes())  # Excel / YouTube Studio exports start with a BOM (UTF-8 or UTF-16)
     dialect = csv.excel_tab if path.suffix.lower() == ".tsv" else csv.excel
     header = raw.split("\n", 1)[0]
     if not any(d in header for d in ",;\t"):
@@ -240,7 +240,7 @@ def import_csv(c, source, path: Path):
 
 def import_json(c, source, path: Path):
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig", errors="replace"))
+        data = json.loads(security.decode_text(path.read_bytes()))
     except ValueError as e:
         return {"obtained": [], "missing": [f"The JSON file is malformed ({e})."], "status": "failed"}
     recs = store.find_records(data)
